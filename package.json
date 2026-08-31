@@ -1,0 +1,7 @@
+{
+  "name": "com.torp93.deluge",
+  "version": "1.0.0",
+  "main": "app.js",
+  "license": "MIT",
+  "dependencies": {}
+}
