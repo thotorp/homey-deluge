@@ -2,9 +2,21 @@
   "pair": {
     "title": "Connect to Deluge",
     "subtitle": "Enter the address of your Deluge Web UI.",
+    "host": "Host",
+    "port": "Port",
+    "password": "Password",
+    "https": "The Web UI uses HTTPS",
+    "connect": "Connect",
     "error_no_host": "Please enter the host of your Deluge Web UI."
   },
   "error": {
-    "unreachable": "Cannot reach the Deluge Web UI."
+    "unreachable": "Cannot reach the Deluge Web UI.",
+    "timeout": "Deluge did not answer in time.",
+    "bad_password": "Wrong Deluge Web UI password.",
+    "not_json": "The address did not answer with JSON. Does it point at the Deluge Web UI?",
+    "no_daemon": "The Deluge Web UI is not connected to a Deluge daemon.",
+    "invalid_uri": "The torrent must be a magnet link or an http(s) URL.",
+    "http": "Deluge answered with HTTP {{code}}.",
+    "rpc": "Deluge reported an error: {{message}}"
   }
 }

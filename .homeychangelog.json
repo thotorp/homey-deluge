@@ -1,11 +1,18 @@
 {
   "1.0.0": {
-    "en": "First release: monitor speeds, torrent counts and free space, and control Deluge from Flows."
+    "en": "First release: monitor speeds, torrent counts and free space, and control Deluge from Flows.",
+    "no": "Første utgave: se fart, antall torrenter og ledig plass, og styr Deluge fra flows."
   },
   "1.0.1": {
-    "en": "New app and device artwork, and a fix for the buttons in the pairing screen."
+    "en": "New app and device artwork, and a fix for the buttons in the pairing screen.",
+    "no": "Nye app- og enhetsbilder, og en retting av knappene i paringsskjermen."
   },
   "1.0.2": {
-    "en": "Separate Pause all and Resume all buttons on the device page. The paused indicator is now a read-only status tile."
+    "en": "Separate Pause all and Resume all buttons on the device page.",
+    "no": "Egne knapper for å pause og fortsette alle torrenter på enhetssiden."
+  },
+  "1.1.0": {
+    "en": "Norwegian translation, two new Flow actions (add a torrent to a folder, force recheck), and much lighter polling on servers with many torrents. The password is now verified before the settings are saved.",
+    "no": "Norsk oversettelse, to nye flow-handlinger (legg til torrent i mappe, tving ny sjekk) og langt lettere oppdatering på servere med mange torrenter. Passordet sjekkes nå før innstillingene lagres."
   }
 }

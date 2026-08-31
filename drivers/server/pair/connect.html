@@ -1,21 +1,21 @@
 <header class="homey-header">
-  <h1 class="homey-title" data-i18n="pair.title">Connect to Deluge</h1>
-  <p class="homey-subtitle" data-i18n="pair.subtitle">Enter the address of your Deluge Web UI.</p>
+  <h1 class="homey-title" data-i18n="pair.title"></h1>
+  <p class="homey-subtitle" data-i18n="pair.subtitle"></p>
 </header>
 
 <form class="homey-form" id="deluge-form" onsubmit="return false;">
   <div class="homey-form-group">
-    <label class="homey-form-label" for="deluge-host">Host</label>
+    <label class="homey-form-label" for="deluge-host" data-i18n="pair.host"></label>
     <input class="homey-form-input" id="deluge-host" type="text" placeholder="192.168.1.10" autocomplete="off" autocapitalize="off" spellcheck="false">
   </div>
 
   <div class="homey-form-group">
-    <label class="homey-form-label" for="deluge-port">Port</label>
+    <label class="homey-form-label" for="deluge-port" data-i18n="pair.port"></label>
     <input class="homey-form-input" id="deluge-port" type="number" value="8112" min="1" max="65535">
   </div>
 
   <div class="homey-form-group">
-    <label class="homey-form-label" for="deluge-password">Password</label>
+    <label class="homey-form-label" for="deluge-password" data-i18n="pair.password"></label>
     <input class="homey-form-input" id="deluge-password" type="password" placeholder="deluge" autocomplete="off">
   </div>
 
@@ -23,11 +23,11 @@
     <label class="homey-form-checkbox">
       <input class="homey-form-checkbox-input" id="deluge-ssl" type="checkbox">
       <span class="homey-form-checkbox-checkmark"></span>
-      <span class="homey-form-checkbox-text">The Web UI uses HTTPS</span>
+      <span class="homey-form-checkbox-text" data-i18n="pair.https"></span>
     </label>
   </fieldset>
 
-  <button class="homey-button-primary-full" id="deluge-connect" type="submit">Connect</button>
+  <button class="homey-button-primary-full" id="deluge-connect" type="submit" data-i18n="pair.connect"></button>
 </form>
 
 <script type="text/javascript">

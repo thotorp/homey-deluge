@@ -51,26 +51,31 @@ class DelugeApp extends Homey.App {
     flow.getActionCard('add_torrent')
       .registerRunListener(async args => args.device.addTorrent(args.uri));
 
+    flow.getActionCard('add_torrent_to_folder')
+      .registerRunListener(async args => args.device.addTorrent(args.uri, {
+        download_location: args.folder,
+      }));
+
     flow.getActionCard('pause_all')
       .registerRunListener(async args => args.device.pauseAll());
 
     flow.getActionCard('resume_all')
       .registerRunListener(async args => args.device.resumeAll());
 
-    const pauseTorrent = flow.getActionCard('pause_torrent');
-    pauseTorrent.registerRunListener(async args => args.device.pauseTorrent(args.torrent.id));
-    pauseTorrent.registerArgumentAutocompleteListener('torrent',
-      async (query, args) => args.device.getTorrentAutocomplete(query));
+    // Kortene som peker på ett bestemt torrent deler autocomplete-lytter.
+    const perTorrent = [
+      ['pause_torrent', (device, args) => device.pauseTorrent(args.torrent.id)],
+      ['resume_torrent', (device, args) => device.resumeTorrent(args.torrent.id)],
+      ['recheck_torrent', (device, args) => device.recheckTorrent(args.torrent.id)],
+      ['remove_torrent', (device, args) => device.removeTorrent(args.torrent.id, args.data === 'delete')],
+    ];
 
-    const resumeTorrent = flow.getActionCard('resume_torrent');
-    resumeTorrent.registerRunListener(async args => args.device.resumeTorrent(args.torrent.id));
-    resumeTorrent.registerArgumentAutocompleteListener('torrent',
-      async (query, args) => args.device.getTorrentAutocomplete(query));
-
-    const removeTorrent = flow.getActionCard('remove_torrent');
-    removeTorrent.registerRunListener(async args => args.device.removeTorrent(args.torrent.id, args.data === 'delete'));
-    removeTorrent.registerArgumentAutocompleteListener('torrent',
-      async (query, args) => args.device.getTorrentAutocomplete(query));
+    for (const [id, run] of perTorrent) {
+      const card = flow.getActionCard(id);
+      card.registerRunListener(async args => run(args.device, args));
+      card.registerArgumentAutocompleteListener('torrent',
+        async (query, args) => args.device.getTorrentAutocomplete(query));
+    }
 
     flow.getActionCard('set_speed_limits')
       .registerRunListener(async args => args.device.setSpeedLimits(args.download, args.upload));

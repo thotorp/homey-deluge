@@ -19,11 +19,15 @@ class DelugeDriver extends Homey.Driver {
       if (!host) throw new Error(this.homey.__('pair.error_no_host'));
 
       const client = new DelugeClient({ host, port, password, ssl });
-      await client.login();
 
-      // Verifiserer at web-grensesnittet faktisk snakker med en daemon —
-      // uten dette ville paringen lyktes mot en Deluge som ikke kan noe.
-      await client.call('core.get_session_status', [['payload_download_rate']]);
+      try {
+        await client.login();
+        // Verifiserer at web-grensesnittet faktisk snakker med en daemon —
+        // uten dette ville paringen lyktes mot en Deluge som ikke kan noe.
+        await client.getRates();
+      } catch (err) {
+        throw new Error(err.token ? this.homey.__(err.token, err.tags) : err.message);
+      }
 
       return {
         name: `Deluge (${host})`,

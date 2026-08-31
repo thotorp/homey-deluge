@@ -1,0 +1,22 @@
+{
+  "pair": {
+    "title": "Koble til Deluge",
+    "subtitle": "Skriv inn adressen til Deluge-nettgrensesnittet.",
+    "host": "Vert",
+    "port": "Port",
+    "password": "Passord",
+    "https": "Nettgrensesnittet bruker HTTPS",
+    "connect": "Koble til",
+    "error_no_host": "Skriv inn verten til Deluge-nettgrensesnittet."
+  },
+  "error": {
+    "unreachable": "Får ikke kontakt med Deluge-nettgrensesnittet.",
+    "timeout": "Deluge svarte ikke i tide.",
+    "bad_password": "Feil passord til Deluge-nettgrensesnittet.",
+    "not_json": "Adressen svarte ikke med JSON. Peker den mot Deluge-nettgrensesnittet?",
+    "no_daemon": "Deluge-nettgrensesnittet er ikke koblet til en Deluge-tjeneste.",
+    "invalid_uri": "Torrenten må være en magnetlenke eller en http(s)-URL.",
+    "http": "Deluge svarte med HTTP {{code}}.",
+    "rpc": "Deluge meldte om en feil: {{message}}"
+  }
+}

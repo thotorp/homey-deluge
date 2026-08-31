@@ -1,10 +1,15 @@
 'use strict';
 
 const Homey = require('homey');
-const { DelugeClient } = require('../../lib/deluge');
+const { DelugeClient, countStates } = require('../../lib/deluge');
 
 const BYTES_PER_MB = 1024 * 1024;
 const BYTES_PER_GB = 1024 * 1024 * 1024;
+
+// Etter en mislykket runde hopper vi over de neste rundene, én flere for hver
+// gang, opp til dette taket. Med 15 sekunders intervall gir det ro på nettet
+// når Deluge er nede, uten at det tar lang tid å komme tilbake.
+const MAX_BACKOFF_ROUNDS = 8;
 
 class DelugeDevice extends Homey.Device {
 
@@ -15,6 +20,12 @@ class DelugeDevice extends Homey.Device {
     // Brukes til å utlede lagt til / fjernet / fullført.
     this._torrents = null;
     this._firstPoll = true;
+    this._polling = false;
+    this._failures = 0;
+    this._skipRounds = 0;
+
+    // Fram til vi vet bedre henter vi hele torrentlista. Se _refreshCardUsage.
+    this._needsTorrentDetail = true;
 
     this._triggers = {
       finished: this.homey.flow.getDeviceTriggerCard('torrent_finished'),
@@ -37,18 +48,33 @@ class DelugeDevice extends Homey.Device {
       else await this.resumeAll();
     });
 
+    this._watchCardUsage();
     this._buildClient();
     this._startPolling();
   }
 
-  async onSettings({ changedKeys }) {
-    // Bygg klienten på nytt hvis noe med tilkoblingen er endret, og start
-    // pollingen på nytt hvis intervallet er endret. onSettings kjører før de
-    // nye verdiene er lagret, så vi venter et øyeblikksbilde med setTimeout.
-    this.homey.setTimeout(() => {
-      if (changedKeys.some(key => ['host', 'port', 'password', 'ssl'].includes(key))) {
-        this._buildClient();
+  async onSettings({ newSettings, changedKeys }) {
+    if (changedKeys.some(key => ['host', 'port', 'password', 'ssl'].includes(key))) {
+      // Test de nye verdiene før de får lov til å bli lagret. Kaster vi her,
+      // avviser Homey endringen og viser feilen til brukeren.
+      const probe = new DelugeClient({
+        host: newSettings.host,
+        port: newSettings.port,
+        password: newSettings.password,
+        ssl: newSettings.ssl,
+      });
+      try {
+        await probe.login();
+        await probe.getRates();
+      } catch (err) {
+        throw new Error(this._translate(err));
       }
+    }
+
+    // onSettings kjører før verdiene er lagret, så vi bygger klienten på nytt
+    // like etterpå — da leser getSettings() de nye verdiene.
+    this.homey.setTimeout(() => {
+      this._buildClient();
       this._startPolling();
     }, 500);
   }
@@ -75,9 +101,17 @@ class DelugeDevice extends Homey.Device {
     this.client = new DelugeClient({ host, port, password, ssl });
   }
 
+  /** Oversetter en DelugeError til brukerens språk. */
+  _translate(err) {
+    if (err && err.token) return this.homey.__(err.token, err.tags);
+    return (err && err.message) || String(err);
+  }
+
   _startPolling() {
     this._stopPolling();
     const seconds = Number(this.getSetting('poll_interval')) || 15;
+    this._failures = 0;
+    this._skipRounds = 0;
     this._poll().catch(this.error);
     this._pollTimer = this.homey.setInterval(() => this._poll().catch(this.error), seconds * 1000);
   }
@@ -89,68 +123,108 @@ class DelugeDevice extends Homey.Device {
     }
   }
 
+  // --------------------------------------------------------- Kortbruk
+
+  /**
+   * Å hente status for hver enkelt torrent er det klart dyreste kallet — med
+   * noen hundre torrents blir det titalls kilobyte JSON hver runde. Det
+   * trengs bare for triggerne som handler om enkelttorrents, så vi spør
+   * Homey om noen flows i det hele tatt bruker dem, og hopper over kallet
+   * hvis ingen gjør det.
+   */
+  _watchCardUsage() {
+    const cards = [this._triggers.added, this._triggers.removed, this._triggers.finished];
+    for (const card of cards) card.on('update', () => this._refreshCardUsage().catch(this.error));
+    this._refreshCardUsage().catch(this.error);
+  }
+
+  async _refreshCardUsage() {
+    const cards = [this._triggers.added, this._triggers.removed, this._triggers.finished];
+
+    try {
+      const counts = await Promise.all(cards.map(card => card.getArgumentValues(this)));
+      const inUse = counts.some(values => values.length > 0);
+      if (inUse !== this._needsTorrentDetail) {
+        this.log(inUse
+          ? 'Flows bruker torrent-triggerne — henter full torrentliste'
+          : 'Ingen flows bruker torrent-triggerne — henter bare tellere');
+      }
+      this._needsTorrentDetail = inUse;
+      if (!inUse) this._torrents = null;
+    } catch (err) {
+      // Klarer vi ikke å finne det ut, gjør vi jobben. Feil vei å ta feil på.
+      this._needsTorrentDetail = true;
+    }
+  }
+
   // ------------------------------------------------------------- Polling
 
   async _poll() {
-    let snapshot;
-    try {
-      snapshot = await this.client.getSnapshot();
-    } catch (err) {
-      this.error('Klarte ikke å hente status fra Deluge:', err.message);
-      await this.setUnavailable(this.homey.__('error.unreachable')).catch(this.error);
+    // En treg Deluge må ikke få runder til å hope seg opp oppå hverandre.
+    if (this._polling) return;
+    if (this._skipRounds > 0) {
+      this._skipRounds--;
       return;
     }
 
-    if (!this.getAvailable()) await this.setAvailable().catch(this.error);
+    this._polling = true;
+    try {
+      await this._pollOnce();
+      this._failures = 0;
+      if (!this.getAvailable()) await this.setAvailable().catch(this.error);
+    } catch (err) {
+      this._failures++;
+      this._skipRounds = Math.min(this._failures, MAX_BACKOFF_ROUNDS);
+      this.error('Klarte ikke å hente status fra Deluge:', err.message);
+      await this.setUnavailable(this._translate(err)).catch(this.error);
+    } finally {
+      this._polling = false;
+    }
+  }
 
-    const torrents = snapshot.torrents || {};
-    const ids = Object.keys(torrents);
+  async _pollOnce() {
+    const rates = await this.client.getRates();
+    const freeSpace = await this.client.getFreeSpace().catch(() => null);
 
-    let downloading = 0;
-    let seeding = 0;
-    let allPaused = ids.length > 0;
-
-    for (const id of ids) {
-      const state = torrents[id].state;
-      if (state === 'Downloading') downloading++;
-      if (state === 'Seeding') seeding++;
-      if (state !== 'Paused') allPaused = false;
+    // Trenger vi torrentlista uansett, teller vi tilstandene fra den i stedet
+    // for å be om filtertreet i tillegg.
+    let torrents = null;
+    let counts;
+    if (this._needsTorrentDetail) {
+      torrents = await this.client.getTorrents();
+      counts = countStates(Object.values(torrents));
+    } else {
+      counts = await this.client.getCounts();
     }
 
-    // Deluge oppgir både total og payload; payload er den brukeren kjenner igjen
-    // fra klienten, siden den utelater protokolloverhead.
-    const download = (snapshot.status.payload_download_rate ?? snapshot.status.download_rate ?? 0) / BYTES_PER_MB;
-    const upload = (snapshot.status.payload_upload_rate ?? snapshot.status.upload_rate ?? 0) / BYTES_PER_MB;
+    const download = rates.download / BYTES_PER_MB;
+    const upload = rates.upload / BYTES_PER_MB;
 
     const previousDownloading = this.getCapabilityValue('deluge_torrents_downloading');
     const previousDownload = this.getCapabilityValue('deluge_download_speed');
     const previousUpload = this.getCapabilityValue('deluge_upload_speed');
 
-    await this._set('deluge_download_speed', Math.round(download * 100) / 100);
-    await this._set('deluge_upload_speed', Math.round(upload * 100) / 100);
-    await this._set('deluge_torrents_total', ids.length);
-    await this._set('deluge_torrents_downloading', downloading);
-    await this._set('deluge_torrents_seeding', seeding);
-    await this._set('deluge_paused', allPaused);
-    if (snapshot.freeSpace !== null) {
-      await this._set('deluge_free_space', Math.round((snapshot.freeSpace / BYTES_PER_GB) * 10) / 10);
-    }
+    await this._set('deluge_download_speed', round(download, 2));
+    await this._set('deluge_upload_speed', round(upload, 2));
+    await this._set('deluge_torrents_total', counts.total);
+    await this._set('deluge_torrents_downloading', counts.downloading);
+    await this._set('deluge_torrents_seeding', counts.seeding);
+    await this._set('deluge_paused', counts.total > 0 && counts.paused === counts.total);
+    if (freeSpace !== null) await this._set('deluge_free_space', round(freeSpace / BYTES_PER_GB, 1));
 
-    await this._triggerTorrentChanges(torrents);
+    if (torrents) await this._triggerTorrentChanges(torrents);
 
     if (!this._firstPoll) {
-      if (previousDownloading === 0 && downloading > 0) {
+      if (previousDownloading === 0 && counts.downloading > 0) {
         await this._triggers.downloadingStarted.trigger(this).catch(this.error);
       }
-      if (previousDownloading > 0 && downloading === 0) {
+      if (previousDownloading > 0 && counts.downloading === 0) {
         await this._triggers.downloadingStopped.trigger(this).catch(this.error);
       }
-      const speedChanged = Math.round(download * 100) !== Math.round(previousDownload * 100)
-        || Math.round(upload * 100) !== Math.round(previousUpload * 100);
-      if (speedChanged) {
+      if (round(download, 2) !== previousDownload || round(upload, 2) !== previousUpload) {
         await this._triggers.speedChanged.trigger(this, {
-          download: Math.round(download * 100) / 100,
-          upload: Math.round(upload * 100) / 100,
+          download: round(download, 2),
+          upload: round(upload, 2),
         }).catch(this.error);
       }
     }
@@ -168,8 +242,8 @@ class DelugeDevice extends Homey.Device {
     for (const [id, torrent] of Object.entries(torrents)) {
       current.set(id, {
         name: torrent.name,
-        size: Math.round(((torrent.total_size || 0) / BYTES_PER_GB) * 100) / 100,
-        finished: Boolean(torrent.is_finished) || torrent.progress >= 100,
+        size: round((torrent.total_size || 0) / BYTES_PER_GB, 2),
+        finished: Boolean(torrent.is_finished),
       });
     }
 
@@ -182,7 +256,7 @@ class DelugeDevice extends Homey.Device {
       if (!before) {
         await this._triggers.added.trigger(this, { name: torrent.name, size: torrent.size }).catch(this.error);
         // Et torrent som allerede er ferdig når det dukker opp (f.eks. lagt til
-        // med eksisterende filer) skal ikke også melde "fullført".
+        // med eksisterende filer) skal ikke også melde «fullført».
         continue;
       }
       if (!before.finished && torrent.finished) {
@@ -204,45 +278,59 @@ class DelugeDevice extends Homey.Device {
 
   // -------------------------------------------------------- Flow-handlinger
 
-  async addTorrent(uri) {
-    await this.client.add(uri);
+  /** Kjører et kall og oversetter feilen før den når brukeren. */
+  async _run(work) {
+    try {
+      return await work();
+    } catch (err) {
+      throw new Error(this._translate(err));
+    }
+  }
+
+  async addTorrent(uri, options = {}) {
+    await this._run(() => this.client.add(uri, options));
     // Hent friske verdier med én gang så tellerne og triggerne ikke venter
     // på neste pollrunde.
     await this._poll();
   }
 
   async pauseAll() {
-    await this.client.pauseAll();
+    await this._run(() => this.client.pauseAll());
     await this._set('deluge_paused', true);
   }
 
   async resumeAll() {
-    await this.client.resumeAll();
+    await this._run(() => this.client.resumeAll());
     await this._set('deluge_paused', false);
   }
 
   async pauseTorrent(id) {
-    await this.client.pauseTorrent(id);
+    await this._run(() => this.client.pauseTorrent(id));
   }
 
   async resumeTorrent(id) {
-    await this.client.resumeTorrent(id);
+    await this._run(() => this.client.resumeTorrent(id));
+  }
+
+  async recheckTorrent(id) {
+    await this._run(() => this.client.recheckTorrent(id));
   }
 
   async removeTorrent(id, removeData) {
-    await this.client.removeTorrent(id, removeData);
+    await this._run(() => this.client.removeTorrent(id, removeData));
     await this._poll();
   }
 
   async setSpeedLimits(download, upload) {
-    await this.client.setSpeedLimits({ download, upload });
+    await this._run(() => this.client.setSpeedLimits({ download, upload }));
   }
 
   /**
    * Fyller autocomplete-feltene i flow-kortene med torrents fra Deluge.
    */
   async getTorrentAutocomplete(query) {
-    const torrents = await this.client.call('core.get_torrents_status', [{}, ['name', 'state', 'progress']]);
+    const torrents = await this._run(() =>
+      this.client.call('core.get_torrents_status', [{}, ['name', 'state', 'progress']]));
     const search = String(query || '').toLowerCase();
 
     return Object.entries(torrents || {})
@@ -252,9 +340,16 @@ class DelugeDevice extends Homey.Device {
         description: `${torrent.state} — ${Math.round(torrent.progress)}%`,
       }))
       .filter(item => item.name.toLowerCase().includes(search))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name))
+      // Homey viser en håndfull av gangen, og noen hundre treff er bare tregt.
+      .slice(0, 50);
   }
 
+}
+
+function round(value, decimals) {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
 }
 
 module.exports = DelugeDevice;

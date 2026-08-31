@@ -1,15 +1,17 @@
 {
   "id": "com.torp93.deluge",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": ["local"],
   "brandColor": "#2D6CA2",
   "name": {
-    "en": "Deluge"
+    "en": "Deluge",
+    "no": "Deluge"
   },
   "description": {
-    "en": "Monitor and control your Deluge BitTorrent client from Homey."
+    "en": "Monitor and control your Deluge BitTorrent client from Homey.",
+    "no": "Overvåk og styr Deluge-klienten din fra Homey."
   },
   "category": ["internet"],
   "permissions": [],
@@ -29,16 +31,17 @@
       }
     }
   },
+  "homepage": "https://github.com/torp93/homey-deluge",
+  "source": "https://github.com/torp93/homey-deluge",
+  "support": "https://github.com/torp93/homey-deluge/issues",
   "bugs": {
     "url": "https://github.com/torp93/homey-deluge/issues"
   },
-  "source": "https://github.com/torp93/homey-deluge",
-  "support": "https://github.com/torp93/homey-deluge/issues",
   "capabilities": {
     "deluge_download_speed": {
       "type": "number",
-      "title": { "en": "Download speed" },
-      "units": { "en": "MB/s" },
+      "title": { "en": "Download speed", "no": "Nedlastingsfart" },
+      "units": { "en": "MB/s", "no": "MB/s" },
       "decimals": 2,
       "getable": true,
       "setable": false,
@@ -48,8 +51,8 @@
     },
     "deluge_upload_speed": {
       "type": "number",
-      "title": { "en": "Upload speed" },
-      "units": { "en": "MB/s" },
+      "title": { "en": "Upload speed", "no": "Opplastingsfart" },
+      "units": { "en": "MB/s", "no": "MB/s" },
       "decimals": 2,
       "getable": true,
       "setable": false,
@@ -59,7 +62,7 @@
     },
     "deluge_torrents_total": {
       "type": "number",
-      "title": { "en": "Torrents" },
+      "title": { "en": "Torrents", "no": "Torrenter" },
       "decimals": 0,
       "getable": true,
       "setable": false,
@@ -69,7 +72,7 @@
     },
     "deluge_torrents_downloading": {
       "type": "number",
-      "title": { "en": "Downloading" },
+      "title": { "en": "Downloading", "no": "Laster ned" },
       "decimals": 0,
       "getable": true,
       "setable": false,
@@ -79,7 +82,7 @@
     },
     "deluge_torrents_seeding": {
       "type": "number",
-      "title": { "en": "Seeding" },
+      "title": { "en": "Seeding", "no": "Deler" },
       "decimals": 0,
       "getable": true,
       "setable": false,
@@ -89,8 +92,8 @@
     },
     "deluge_free_space": {
       "type": "number",
-      "title": { "en": "Free space" },
-      "units": { "en": "GB" },
+      "title": { "en": "Free space", "no": "Ledig plass" },
+      "units": { "en": "GB", "no": "GB" },
       "decimals": 1,
       "getable": true,
       "setable": false,
@@ -100,7 +103,7 @@
     },
     "deluge_pause_all": {
       "type": "boolean",
-      "title": { "en": "Pause all torrents" },
+      "title": { "en": "Pause all torrents", "no": "Pause alle torrenter" },
       "getable": false,
       "setable": true,
       "uiComponent": "button",
@@ -109,7 +112,7 @@
     },
     "deluge_resume_all": {
       "type": "boolean",
-      "title": { "en": "Resume all torrents" },
+      "title": { "en": "Resume all torrents", "no": "Fortsett alle torrenter" },
       "getable": false,
       "setable": true,
       "uiComponent": "button",
@@ -118,7 +121,7 @@
     },
     "deluge_paused": {
       "type": "boolean",
-      "title": { "en": "Paused" },
+      "title": { "en": "Paused", "no": "Pauset" },
       "getable": true,
       "setable": false,
       "uiComponent": "sensor",
@@ -129,7 +132,7 @@
   "drivers": [
     {
       "id": "server",
-      "name": { "en": "Deluge server" },
+      "name": { "en": "Deluge server", "no": "Deluge-server" },
       "class": "other",
       "capabilities": [
         "deluge_pause_all",
@@ -144,9 +147,9 @@
       ],
       "capabilitiesOptions": {
         "deluge_paused": {
-          "title": { "en": "All torrents paused" },
-          "insightsTitleTrue": { "en": "All torrents were paused" },
-          "insightsTitleFalse": { "en": "All torrents were resumed" }
+          "title": { "en": "All torrents paused", "no": "Alle torrenter pauset" },
+          "insightsTitleTrue": { "en": "All torrents were paused", "no": "Alle torrenter ble pauset" },
+          "insightsTitleFalse": { "en": "All torrents were resumed", "no": "Alle torrenter ble gjenopptatt" }
         }
       },
       "platforms": ["local"],
@@ -164,20 +167,26 @@
       "settings": [
         {
           "type": "group",
-          "label": { "en": "Connection" },
+          "label": { "en": "Connection", "no": "Tilkobling" },
           "children": [
             {
               "id": "host",
               "type": "text",
-              "label": { "en": "Host" },
-              "hint": { "en": "IP address or hostname of the Deluge Web UI." },
+              "label": { "en": "Host", "no": "Vert" },
+              "hint": {
+                "en": "IP address or hostname of the Deluge Web UI.",
+                "no": "IP-adresse eller vertsnavn til Deluge-nettgrensesnittet."
+              },
               "value": ""
             },
             {
               "id": "port",
               "type": "number",
-              "label": { "en": "Port" },
-              "hint": { "en": "Default Deluge Web UI port is 8112." },
+              "label": { "en": "Port", "no": "Port" },
+              "hint": {
+                "en": "The default Deluge Web UI port is 8112.",
+                "no": "Standardporten til Deluge-nettgrensesnittet er 8112."
+              },
               "min": 1,
               "max": 65535,
               "value": 8112
@@ -185,29 +194,38 @@
             {
               "id": "ssl",
               "type": "checkbox",
-              "label": { "en": "Use HTTPS" },
-              "hint": { "en": "Enable if the Deluge Web UI is served over HTTPS. Self-signed certificates are accepted." },
+              "label": { "en": "Use HTTPS", "no": "Bruk HTTPS" },
+              "hint": {
+                "en": "Enable if the Deluge Web UI is served over HTTPS. Self-signed certificates are accepted.",
+                "no": "Slå på hvis Deluge-nettgrensesnittet kjører over HTTPS. Selvsignerte sertifikater godtas."
+              },
               "value": false
             },
             {
               "id": "password",
               "type": "password",
-              "label": { "en": "Password" },
-              "hint": { "en": "The Deluge Web UI password." },
+              "label": { "en": "Password", "no": "Passord" },
+              "hint": {
+                "en": "The Deluge Web UI password. Homey checks it before saving.",
+                "no": "Passordet til Deluge-nettgrensesnittet. Homey sjekker det før lagring."
+              },
               "value": ""
             }
           ]
         },
         {
           "type": "group",
-          "label": { "en": "Polling" },
+          "label": { "en": "Polling", "no": "Oppdatering" },
           "children": [
             {
               "id": "poll_interval",
               "type": "number",
-              "label": { "en": "Update interval" },
-              "hint": { "en": "How often Homey asks Deluge for new values, in seconds." },
-              "units": { "en": "s" },
+              "label": { "en": "Update interval", "no": "Oppdateringsintervall" },
+              "hint": {
+                "en": "How often Homey asks Deluge for new values, in seconds.",
+                "no": "Hvor ofte Homey spør Deluge om nye verdier, i sekunder."
+              },
+              "units": { "en": "s", "no": "s" },
               "min": 5,
               "max": 600,
               "value": 15
@@ -221,12 +239,31 @@
     "triggers": [
       {
         "id": "torrent_finished",
-        "title": { "en": "A torrent finished downloading" },
-        "titleFormatted": { "en": "A torrent finished downloading" },
-        "hint": { "en": "Triggers when a torrent completes." },
+        "title": {
+          "en": "A torrent finished downloading",
+          "no": "En torrent ble ferdig nedlastet"
+        },
+        "titleFormatted": {
+          "en": "A torrent finished downloading",
+          "no": "En torrent ble ferdig nedlastet"
+        },
+        "hint": {
+          "en": "Triggers when a torrent completes.",
+          "no": "Utløses når en torrent blir ferdig."
+        },
         "tokens": [
-          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "ubuntu-24.04.iso" } },
-          { "name": "size", "type": "number", "title": { "en": "Size (GB)" }, "example": 5.7 }
+          {
+            "name": "name",
+            "type": "string",
+            "title": { "en": "Name", "no": "Navn" },
+            "example": { "en": "ubuntu-24.04.iso", "no": "ubuntu-24.04.iso" }
+          },
+          {
+            "name": "size",
+            "type": "number",
+            "title": { "en": "Size (GB)", "no": "Størrelse (GB)" },
+            "example": 5.7
+          }
         ],
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
@@ -234,11 +271,21 @@
       },
       {
         "id": "torrent_added",
-        "title": { "en": "A torrent was added" },
-        "titleFormatted": { "en": "A torrent was added" },
+        "title": { "en": "A torrent was added", "no": "En torrent ble lagt til" },
+        "titleFormatted": { "en": "A torrent was added", "no": "En torrent ble lagt til" },
         "tokens": [
-          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "ubuntu-24.04.iso" } },
-          { "name": "size", "type": "number", "title": { "en": "Size (GB)" }, "example": 5.7 }
+          {
+            "name": "name",
+            "type": "string",
+            "title": { "en": "Name", "no": "Navn" },
+            "example": { "en": "ubuntu-24.04.iso", "no": "ubuntu-24.04.iso" }
+          },
+          {
+            "name": "size",
+            "type": "number",
+            "title": { "en": "Size (GB)", "no": "Størrelse (GB)" },
+            "example": 5.7
+          }
         ],
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
@@ -246,10 +293,15 @@
       },
       {
         "id": "torrent_removed",
-        "title": { "en": "A torrent was removed" },
-        "titleFormatted": { "en": "A torrent was removed" },
+        "title": { "en": "A torrent was removed", "no": "En torrent ble fjernet" },
+        "titleFormatted": { "en": "A torrent was removed", "no": "En torrent ble fjernet" },
         "tokens": [
-          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "ubuntu-24.04.iso" } }
+          {
+            "name": "name",
+            "type": "string",
+            "title": { "en": "Name", "no": "Navn" },
+            "example": { "en": "ubuntu-24.04.iso", "no": "ubuntu-24.04.iso" }
+          }
         ],
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
@@ -257,29 +309,45 @@
       },
       {
         "id": "downloading_started",
-        "title": { "en": "Downloading started" },
-        "titleFormatted": { "en": "Downloading started" },
-        "hint": { "en": "Triggers when Deluge goes from idle to actively downloading at least one torrent." },
+        "title": { "en": "Downloading started", "no": "Nedlasting startet" },
+        "titleFormatted": { "en": "Downloading started", "no": "Nedlasting startet" },
+        "hint": {
+          "en": "Triggers when Deluge goes from idle to actively downloading at least one torrent.",
+          "no": "Utløses når Deluge går fra å være i ro til å laste ned minst én torrent."
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
         ]
       },
       {
         "id": "downloading_stopped",
-        "title": { "en": "Downloading stopped" },
-        "titleFormatted": { "en": "Downloading stopped" },
-        "hint": { "en": "Triggers when no torrents are downloading any more." },
+        "title": { "en": "Downloading stopped", "no": "Nedlasting stoppet" },
+        "titleFormatted": { "en": "Downloading stopped", "no": "Nedlasting stoppet" },
+        "hint": {
+          "en": "Triggers when no torrents are downloading any more.",
+          "no": "Utløses når ingen torrenter lastes ned lenger."
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
         ]
       },
       {
         "id": "speed_changed",
-        "title": { "en": "Transfer speed changed" },
-        "titleFormatted": { "en": "Transfer speed changed" },
+        "title": { "en": "Transfer speed changed", "no": "Overføringsfarten endret seg" },
+        "titleFormatted": { "en": "Transfer speed changed", "no": "Overføringsfarten endret seg" },
         "tokens": [
-          { "name": "download", "type": "number", "title": { "en": "Download (MB/s)" }, "example": 4.2 },
-          { "name": "upload", "type": "number", "title": { "en": "Upload (MB/s)" }, "example": 0.8 }
+          {
+            "name": "download",
+            "type": "number",
+            "title": { "en": "Download (MB/s)", "no": "Nedlasting (MB/s)" },
+            "example": 4.2
+          },
+          {
+            "name": "upload",
+            "type": "number",
+            "title": { "en": "Upload (MB/s)", "no": "Opplasting (MB/s)" },
+            "example": 0.8
+          }
         ],
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
@@ -289,51 +357,95 @@
     "conditions": [
       {
         "id": "is_downloading",
-        "title": { "en": "Deluge !{{is|is not}} downloading" },
-        "titleFormatted": { "en": "Deluge !{{is|is not}} downloading" },
+        "title": {
+          "en": "Deluge !{{is|is not}} downloading",
+          "no": "Deluge laster !{{ned|ikke ned}}"
+        },
+        "titleFormatted": {
+          "en": "Deluge !{{is|is not}} downloading",
+          "no": "Deluge laster !{{ned|ikke ned}}"
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
         ]
       },
       {
         "id": "is_paused",
-        "title": { "en": "Deluge !{{is|is not}} paused" },
-        "titleFormatted": { "en": "Deluge !{{is|is not}} paused" },
+        "title": {
+          "en": "Deluge !{{is|is not}} paused",
+          "no": "Deluge er !{{pauset|ikke pauset}}"
+        },
+        "titleFormatted": {
+          "en": "Deluge !{{is|is not}} paused",
+          "no": "Deluge er !{{pauset|ikke pauset}}"
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
         ]
       },
       {
         "id": "download_speed_above",
-        "title": { "en": "Download speed !{{is|is not}} above" },
-        "titleFormatted": { "en": "Download speed !{{is|is not}} above [[speed]] MB/s" },
+        "title": {
+          "en": "Download speed !{{is|is not}} above",
+          "no": "Nedlastingsfarten er !{{over|ikke over}}"
+        },
+        "titleFormatted": {
+          "en": "Download speed !{{is|is not}} above [[speed]] MB/s",
+          "no": "Nedlastingsfarten er !{{over|ikke over}} [[speed]] MB/s"
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "number", "name": "speed", "min": 0, "max": 10000, "step": 0.1, "placeholder": { "en": "MB/s" } }
+          {
+            "type": "number",
+            "name": "speed",
+            "min": 0,
+            "max": 10000,
+            "step": 0.1,
+            "placeholder": { "en": "MB/s", "no": "MB/s" }
+          }
         ]
       },
       {
         "id": "upload_speed_above",
-        "title": { "en": "Upload speed !{{is|is not}} above" },
-        "titleFormatted": { "en": "Upload speed !{{is|is not}} above [[speed]] MB/s" },
+        "title": {
+          "en": "Upload speed !{{is|is not}} above",
+          "no": "Opplastingsfarten er !{{over|ikke over}}"
+        },
+        "titleFormatted": {
+          "en": "Upload speed !{{is|is not}} above [[speed]] MB/s",
+          "no": "Opplastingsfarten er !{{over|ikke over}} [[speed]] MB/s"
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "number", "name": "speed", "min": 0, "max": 10000, "step": 0.1, "placeholder": { "en": "MB/s" } }
+          {
+            "type": "number",
+            "name": "speed",
+            "min": 0,
+            "max": 10000,
+            "step": 0.1,
+            "placeholder": { "en": "MB/s", "no": "MB/s" }
+          }
         ]
       },
       {
         "id": "torrents_above",
-        "title": { "en": "Number of torrents !{{is|is not}} above" },
-        "titleFormatted": { "en": "Number of [[state]] torrents !{{is|is not}} above [[count]]" },
+        "title": {
+          "en": "Number of torrents !{{is|is not}} above",
+          "no": "Antall torrenter er !{{over|ikke over}}"
+        },
+        "titleFormatted": {
+          "en": "Number of [[state]] torrents !{{is|is not}} above [[count]]",
+          "no": "Antall [[state]] torrenter er !{{over|ikke over}} [[count]]"
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
           {
             "type": "dropdown",
             "name": "state",
             "values": [
-              { "id": "total", "title": { "en": "all" } },
-              { "id": "downloading", "title": { "en": "downloading" } },
-              { "id": "seeding", "title": { "en": "seeding" } }
+              { "id": "total", "title": { "en": "all", "no": "alle" } },
+              { "id": "downloading", "title": { "en": "downloading", "no": "nedlastende" } },
+              { "id": "seeding", "title": { "en": "seeding", "no": "delende" } }
             ]
           },
           { "type": "number", "name": "count", "min": 0, "max": 10000, "step": 1 }
@@ -341,85 +453,163 @@
       },
       {
         "id": "free_space_below",
-        "title": { "en": "Free space !{{is|is not}} below" },
-        "titleFormatted": { "en": "Free space !{{is|is not}} below [[space]] GB" },
+        "title": {
+          "en": "Free space !{{is|is not}} below",
+          "no": "Ledig plass er !{{under|ikke under}}"
+        },
+        "titleFormatted": {
+          "en": "Free space !{{is|is not}} below [[space]] GB",
+          "no": "Ledig plass er !{{under|ikke under}} [[space]] GB"
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "number", "name": "space", "min": 0, "max": 1000000, "step": 1, "placeholder": { "en": "GB" } }
+          {
+            "type": "number",
+            "name": "space",
+            "min": 0,
+            "max": 1000000,
+            "step": 1,
+            "placeholder": { "en": "GB", "no": "GB" }
+          }
         ]
       }
     ],
     "actions": [
       {
         "id": "add_torrent",
-        "title": { "en": "Add a torrent" },
-        "titleFormatted": { "en": "Add torrent [[uri]]" },
-        "hint": { "en": "Accepts a magnet: link or an http(s) URL to a .torrent file." },
+        "title": { "en": "Add a torrent", "no": "Legg til en torrent" },
+        "titleFormatted": { "en": "Add torrent [[uri]]", "no": "Legg til torrenten [[uri]]" },
+        "hint": {
+          "en": "Accepts a magnet: link or an http(s) URL to a .torrent file.",
+          "no": "Godtar en magnet:-lenke eller en http(s)-URL til en .torrent-fil."
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "text", "name": "uri", "placeholder": { "en": "magnet:?xt=... or https://..." } }
+          {
+            "type": "text",
+            "name": "uri",
+            "placeholder": { "en": "magnet:?xt=... or https://...", "no": "magnet:?xt=... eller https://..." }
+          }
+        ]
+      },
+      {
+        "id": "add_torrent_to_folder",
+        "title": { "en": "Add a torrent to a folder", "no": "Legg til en torrent i en mappe" },
+        "titleFormatted": {
+          "en": "Add torrent [[uri]] to [[folder]]",
+          "no": "Legg til torrenten [[uri]] i [[folder]]"
+        },
+        "hint": {
+          "en": "The folder is a path on the Deluge machine, and must already exist.",
+          "no": "Mappa er en sti på Deluge-maskinen, og må finnes fra før."
+        },
+        "args": [
+          { "type": "device", "name": "device", "filter": "driver_id=server" },
+          {
+            "type": "text",
+            "name": "uri",
+            "placeholder": { "en": "magnet:?xt=... or https://...", "no": "magnet:?xt=... eller https://..." }
+          },
+          {
+            "type": "text",
+            "name": "folder",
+            "placeholder": { "en": "/mnt/downloads/movies", "no": "/mnt/downloads/filmer" }
+          }
         ]
       },
       {
         "id": "pause_all",
-        "title": { "en": "Pause all torrents" },
-        "titleFormatted": { "en": "Pause all torrents" },
+        "title": { "en": "Pause all torrents", "no": "Pause alle torrenter" },
+        "titleFormatted": { "en": "Pause all torrents", "no": "Pause alle torrenter" },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
         ]
       },
       {
         "id": "resume_all",
-        "title": { "en": "Resume all torrents" },
-        "titleFormatted": { "en": "Resume all torrents" },
+        "title": { "en": "Resume all torrents", "no": "Fortsett alle torrenter" },
+        "titleFormatted": { "en": "Resume all torrents", "no": "Fortsett alle torrenter" },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" }
         ]
       },
       {
         "id": "pause_torrent",
-        "title": { "en": "Pause a torrent" },
-        "titleFormatted": { "en": "Pause [[torrent]]" },
+        "title": { "en": "Pause a torrent", "no": "Pause en torrent" },
+        "titleFormatted": { "en": "Pause [[torrent]]", "no": "Pause [[torrent]]" },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent" } }
+          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent", "no": "Torrent" } }
         ]
       },
       {
         "id": "resume_torrent",
-        "title": { "en": "Resume a torrent" },
-        "titleFormatted": { "en": "Resume [[torrent]]" },
+        "title": { "en": "Resume a torrent", "no": "Fortsett en torrent" },
+        "titleFormatted": { "en": "Resume [[torrent]]", "no": "Fortsett [[torrent]]" },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent" } }
+          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent", "no": "Torrent" } }
+        ]
+      },
+      {
+        "id": "recheck_torrent",
+        "title": { "en": "Force recheck a torrent", "no": "Tving ny sjekk av en torrent" },
+        "titleFormatted": { "en": "Force recheck [[torrent]]", "no": "Tving ny sjekk av [[torrent]]" },
+        "hint": {
+          "en": "Makes Deluge verify the downloaded data against the torrent again.",
+          "no": "Får Deluge til å kontrollere de nedlastede dataene mot torrenten på nytt."
+        },
+        "args": [
+          { "type": "device", "name": "device", "filter": "driver_id=server" },
+          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent", "no": "Torrent" } }
         ]
       },
       {
         "id": "remove_torrent",
-        "title": { "en": "Remove a torrent" },
-        "titleFormatted": { "en": "Remove [[torrent]] and [[data]]" },
+        "title": { "en": "Remove a torrent", "no": "Fjern en torrent" },
+        "titleFormatted": { "en": "Remove [[torrent]] and [[data]]", "no": "Fjern [[torrent]] og [[data]]" },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent" } },
+          { "type": "autocomplete", "name": "torrent", "placeholder": { "en": "Torrent", "no": "Torrent" } },
           {
             "type": "dropdown",
             "name": "data",
             "values": [
-              { "id": "keep", "title": { "en": "keep the files" } },
-              { "id": "delete", "title": { "en": "delete the files" } }
+              { "id": "keep", "title": { "en": "keep the files", "no": "behold filene" } },
+              { "id": "delete", "title": { "en": "delete the files", "no": "slett filene" } }
             ]
           }
         ]
       },
       {
         "id": "set_speed_limits",
-        "title": { "en": "Set speed limits" },
-        "titleFormatted": { "en": "Limit download to [[download]] KiB/s and upload to [[upload]] KiB/s" },
-        "hint": { "en": "Use -1 for unlimited. Deluge works in KiB/s." },
+        "title": { "en": "Set speed limits", "no": "Sett fartsgrenser" },
+        "titleFormatted": {
+          "en": "Limit download to [[download]] KiB/s and upload to [[upload]] KiB/s",
+          "no": "Begrens nedlasting til [[download]] KiB/s og opplasting til [[upload]] KiB/s"
+        },
+        "hint": {
+          "en": "Use -1 for unlimited. Deluge works in KiB/s.",
+          "no": "Bruk -1 for ubegrenset. Deluge regner i KiB/s."
+        },
         "args": [
           { "type": "device", "name": "device", "filter": "driver_id=server" },
-          { "type": "number", "name": "download", "min": -1, "max": 1000000, "step": 1, "placeholder": { "en": "KiB/s" } },
-          { "type": "number", "name": "upload", "min": -1, "max": 1000000, "step": 1, "placeholder": { "en": "KiB/s" } }
+          {
+            "type": "number",
+            "name": "download",
+            "min": -1,
+            "max": 1000000,
+            "step": 1,
+            "placeholder": { "en": "KiB/s", "no": "KiB/s" }
+          },
+          {
+            "type": "number",
+            "name": "upload",
+            "min": -1,
+            "max": 1000000,
+            "step": 1,
+            "placeholder": { "en": "KiB/s", "no": "KiB/s" }
+          }
         ]
       }
     ]
