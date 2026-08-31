@@ -1,6 +1,6 @@
 {
   "id": "com.torp93.deluge",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": ["local"],
@@ -98,12 +98,30 @@
       "insights": true,
       "icon": "/assets/disk.svg"
     },
+    "deluge_pause_all": {
+      "type": "boolean",
+      "title": { "en": "Pause all torrents" },
+      "getable": false,
+      "setable": true,
+      "uiComponent": "button",
+      "insights": false,
+      "icon": "/assets/pause.svg"
+    },
+    "deluge_resume_all": {
+      "type": "boolean",
+      "title": { "en": "Resume all torrents" },
+      "getable": false,
+      "setable": true,
+      "uiComponent": "button",
+      "insights": false,
+      "icon": "/assets/play.svg"
+    },
     "deluge_paused": {
       "type": "boolean",
       "title": { "en": "Paused" },
       "getable": true,
-      "setable": true,
-      "uiComponent": "toggle",
+      "setable": false,
+      "uiComponent": "sensor",
       "insights": true,
       "icon": "/assets/pause.svg"
     }
@@ -114,13 +132,15 @@
       "name": { "en": "Deluge server" },
       "class": "other",
       "capabilities": [
-        "deluge_paused",
+        "deluge_pause_all",
+        "deluge_resume_all",
         "deluge_download_speed",
         "deluge_upload_speed",
         "deluge_torrents_downloading",
         "deluge_torrents_seeding",
         "deluge_torrents_total",
-        "deluge_free_space"
+        "deluge_free_space",
+        "deluge_paused"
       ],
       "capabilitiesOptions": {
         "deluge_paused": {

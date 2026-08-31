@@ -3,6 +3,9 @@
     "en": "First release: monitor speeds, torrent counts and free space, and control Deluge from Flows."
   },
   "1.0.1": {
-    "en": "New app and device artwork. Fixed the buttons in the pairing screen, and the pause control now clearly reads as a switch that both pauses and resumes all torrents."
+    "en": "New app and device artwork, and a fix for the buttons in the pairing screen."
+  },
+  "1.0.2": {
+    "en": "Separate Pause all and Resume all buttons on the device page. The paused indicator is now a read-only status tile."
   }
 }

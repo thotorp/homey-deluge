@@ -9,6 +9,8 @@ const BYTES_PER_GB = 1024 * 1024 * 1024;
 class DelugeDevice extends Homey.Device {
 
   async onInit() {
+    await this._migrateCapabilities();
+
     // Forrige runde med torrents, som id -> { name, size, finished }.
     // Brukes til å utlede lagt til / fjernet / fullført.
     this._torrents = null;
@@ -23,6 +25,13 @@ class DelugeDevice extends Homey.Device {
       speedChanged: this.homey.flow.getDeviceTriggerCard('speed_changed'),
     };
 
+    this.registerCapabilityListener('deluge_pause_all', async () => this.pauseAll());
+    this.registerCapabilityListener('deluge_resume_all', async () => this.resumeAll());
+
+    // deluge_paused var en bryter fram til 1.0.2 og er nå en ren tilstand.
+    // Enheter som ble lagt til før det har fortsatt den settbare utgaven
+    // liggende, så lytteren blir stående for å unngå «Missing Capability
+    // Listener» hvis noen trykker på den gamle bryteren.
     this.registerCapabilityListener('deluge_paused', async value => {
       if (value) await this.pauseAll();
       else await this.resumeAll();
@@ -46,6 +55,17 @@ class DelugeDevice extends Homey.Device {
 
   async onDeleted() {
     this._stopPolling();
+  }
+
+  /**
+   * Nye kapabiliteter i manifestet blir ikke lagt til på enheter som allerede
+   * er paret — de må legges til eksplisitt. Kjøres før lytterne registreres.
+   */
+  async _migrateCapabilities() {
+    for (const capability of ['deluge_pause_all', 'deluge_resume_all']) {
+      if (this.hasCapability(capability)) continue;
+      await this.addCapability(capability).catch(this.error);
+    }
   }
 
   // ------------------------------------------------------------ Tilkobling
