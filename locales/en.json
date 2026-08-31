@@ -1,5 +1,7 @@
 {
   "pair": {
+    "title": "Connect to Deluge",
+    "subtitle": "Enter the address of your Deluge Web UI.",
     "error_no_host": "Please enter the host of your Deluge Web UI."
   },
   "error": {

@@ -1,6 +1,6 @@
 {
   "id": "com.torp93.deluge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": ["local"],
@@ -124,7 +124,9 @@
       ],
       "capabilitiesOptions": {
         "deluge_paused": {
-          "title": { "en": "Pause all torrents" }
+          "title": { "en": "All torrents paused" },
+          "insightsTitleTrue": { "en": "All torrents were paused" },
+          "insightsTitleFalse": { "en": "All torrents were resumed" }
         }
       },
       "platforms": ["local"],

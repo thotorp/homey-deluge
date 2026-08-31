@@ -1,8 +1,12 @@
-<div class="homey-form">
+<header class="homey-header">
+  <h1 class="homey-title" data-i18n="pair.title">Connect to Deluge</h1>
+  <p class="homey-subtitle" data-i18n="pair.subtitle">Enter the address of your Deluge Web UI.</p>
+</header>
+
+<form class="homey-form" id="deluge-form" onsubmit="return false;">
   <div class="homey-form-group">
     <label class="homey-form-label" for="deluge-host">Host</label>
-    <input class="homey-form-input" id="deluge-host" type="text" placeholder="192.168.1.10" autocomplete="off">
-    <p class="homey-form-hint">IP address or hostname of the machine running the Deluge Web UI.</p>
+    <input class="homey-form-input" id="deluge-host" type="text" placeholder="192.168.1.10" autocomplete="off" autocapitalize="off" spellcheck="false">
   </div>
 
   <div class="homey-form-group">
@@ -13,65 +17,90 @@
   <div class="homey-form-group">
     <label class="homey-form-label" for="deluge-password">Password</label>
     <input class="homey-form-input" id="deluge-password" type="password" placeholder="deluge" autocomplete="off">
-    <p class="homey-form-hint">The Deluge Web UI password. The default is "deluge".</p>
   </div>
 
-  <div class="homey-form-group">
+  <fieldset class="homey-form-checkbox-set">
     <label class="homey-form-checkbox">
-      <input type="checkbox" id="deluge-ssl">
+      <input class="homey-form-checkbox-input" id="deluge-ssl" type="checkbox">
       <span class="homey-form-checkbox-checkmark"></span>
       <span class="homey-form-checkbox-text">The Web UI uses HTTPS</span>
     </label>
-  </div>
+  </fieldset>
 
-  <p id="deluge-error" style="color: #e74c3c; min-height: 1.2em;"></p>
-
-  <button class="homey-button-primary-full" id="deluge-connect">Connect</button>
-</div>
+  <button class="homey-button-primary-full" id="deluge-connect" type="submit">Connect</button>
+</form>
 
 <script type="text/javascript">
   // Pakket i en IIFE: paringsvisninger deler JS-skop, så navn på toppnivå
   // ville kollidert med andre visninger i samme driver.
   (function () {
+    var form = document.getElementById('deluge-form');
     var hostEl = document.getElementById('deluge-host');
     var portEl = document.getElementById('deluge-port');
     var passwordEl = document.getElementById('deluge-password');
     var sslEl = document.getElementById('deluge-ssl');
-    var errorEl = document.getElementById('deluge-error');
     var buttonEl = document.getElementById('deluge-connect');
 
-    function connect() {
-      errorEl.textContent = '';
-      buttonEl.disabled = true;
+    var busy = false;
 
+    Homey.setTitle(Homey.__('pair.title'));
+    Homey.setNavigationClose();
+
+    function setBusy(state) {
+      busy = state;
+      buttonEl.disabled = state;
+      buttonEl.classList.toggle('is-loading', state);
+    }
+
+    function connect() {
+      if (busy) return;
+      if (!hostEl.value.trim()) {
+        Homey.alert(Homey.__('pair.error_no_host'), 'warning');
+        hostEl.focus();
+        return;
+      }
+
+      setBusy(true);
+      Homey.showLoadingOverlay();
+
+      // Både emit og createDevice returnerer Promise i SDK3 — callback-formen
+      // finnes ikke, og var grunnen til at knappen så ut til å henge.
       Homey.emit('connect', {
         host: hostEl.value,
         port: portEl.value,
         password: passwordEl.value,
         ssl: sslEl.checked
-      }, function (err, device) {
-        if (err) {
-          buttonEl.disabled = false;
-          errorEl.textContent = err.message || String(err);
-          return;
-        }
-        Homey.createDevice(device, function (createErr) {
-          if (createErr) {
-            buttonEl.disabled = false;
-            errorEl.textContent = createErr.message || String(createErr);
-            return;
-          }
+      })
+        .then(function (device) {
+          return Homey.createDevice(device);
+        })
+        .then(function () {
+          Homey.hideLoadingOverlay();
           Homey.done();
+        })
+        .catch(function (error) {
+          Homey.hideLoadingOverlay();
+          setBusy(false);
+          Homey.alert(error && error.message ? error.message : String(error), 'error');
         });
-      });
     }
 
-    buttonEl.addEventListener('click', connect);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      connect();
+    });
 
+    // Enter i et hvilket som helst felt sender skjemaet, men number-feltet
+    // svelger Enter i noen nettlesere, så vi tar det eksplisitt.
     [hostEl, portEl, passwordEl].forEach(function (el) {
-      el.addEventListener('keyup', function (event) {
-        if (event.key === 'Enter') connect();
+      el.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          connect();
+        }
       });
     });
+
+    hostEl.focus();
   })();
 </script>
