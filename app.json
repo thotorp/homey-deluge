@@ -31,11 +31,11 @@
       }
     }
   },
-  "homepage": "https://github.com/torp93/homey-deluge",
-  "source": "https://github.com/torp93/homey-deluge",
-  "support": "https://github.com/torp93/homey-deluge/issues",
+  "homepage": "https://github.com/thotorp/homey-deluge",
+  "source": "https://github.com/thotorp/homey-deluge",
+  "support": "https://github.com/thotorp/homey-deluge/issues",
   "bugs": {
-    "url": "https://github.com/torp93/homey-deluge/issues"
+    "url": "https://github.com/thotorp/homey-deluge/issues"
   },
   "capabilities": {
     "deluge_download_speed": {
