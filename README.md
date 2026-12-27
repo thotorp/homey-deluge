@@ -11,6 +11,14 @@ to a `deluged` daemon, and reachable from Homey on your LAN. No runtime dependen
 Test version in the Homey App Store:
 <https://homey.app/a/com.thomastorp.deluge/test/>
 
+## Screenshot
+
+The numbers are sample values.
+
+<p>
+  <a href="docs/screenshots/device.png"><img src="docs/screenshots/device.png" alt="Deluge device in Homey" width="250"></a>
+</p>
+
 ## Setup
 
 1. Make sure `deluge-web` is running and connected to a `deluged` daemon.
