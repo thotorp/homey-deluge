@@ -6,6 +6,11 @@ The app talks to the **Deluge Web UI** over its JSON-RPC endpoint (`/json`, port
 so no plugins or extra services are needed on the Deluge side — just `deluge-web` running, connected
 to a `deluged` daemon, and reachable from Homey on your LAN. No runtime dependencies.
 
+## Install
+
+Test version in the Homey App Store:
+<https://homey.app/a/com.thomastorp.deluge/test/>
+
 ## Setup
 
 1. Make sure `deluge-web` is running and connected to a `deluged` daemon.
@@ -74,4 +79,4 @@ node tools/build-images.js
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
