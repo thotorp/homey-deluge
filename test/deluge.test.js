@@ -9,7 +9,7 @@ function client() {
   return new DelugeClient({ host: '127.0.0.1', port: 8112, password: 'x' });
 }
 
-test('countStates teller hver tilstand for seg', () => {
+test('countStates counts each state separately', () => {
   const counts = countStates([
     { state: 'Downloading' },
     { state: 'Downloading' },
@@ -21,24 +21,24 @@ test('countStates teller hver tilstand for seg', () => {
   assert.deepStrictEqual(counts, { total: 5, downloading: 2, seeding: 1, paused: 1 });
 });
 
-test('countStates på tom liste gir bare nuller', () => {
+test('countStates on an empty list gives only zeros', () => {
   assert.deepStrictEqual(countStates([]), { total: 0, downloading: 0, seeding: 0, paused: 0 });
 });
 
-test('add avviser noe som verken er magnet eller URL', () => {
-  assert.throws(() => client().add('bare en tekst'), err => {
+test('add rejects something that is neither a magnet nor a URL', () => {
+  assert.throws(() => client().add('just some text'), err => {
     assert.ok(err instanceof DelugeError);
     assert.strictEqual(err.token, 'error.invalid_uri');
     return true;
   });
 });
 
-test('add avviser tom inndata', () => {
+test('add rejects empty input', () => {
   assert.throws(() => client().add(''), DelugeError);
   assert.throws(() => client().add(null), DelugeError);
 });
 
-test('add velger riktig Deluge-kall ut fra formen på lenka', () => {
+test('add picks the right Deluge call based on the form of the link', () => {
   const calls = [];
   const c = client();
   c.call = (method, params) => {
@@ -50,13 +50,13 @@ test('add velger riktig Deluge-kall ut fra formen på lenka', () => {
   c.add('https://example.test/file.torrent', { download_location: '/mnt/x' });
 
   assert.strictEqual(calls[0][0], 'core.add_torrent_magnet');
-  // Mellomrom rundt lenka skal være trimmet bort før den sendes.
+  // Whitespace around the link should be trimmed before it is sent.
   assert.strictEqual(calls[0][1][0], 'magnet:?xt=urn:btih:abc');
   assert.strictEqual(calls[1][0], 'core.add_torrent_url');
   assert.deepStrictEqual(calls[1][1][1], { download_location: '/mnt/x' });
 });
 
-test('setSpeedLimits sender bare feltene som faktisk er satt', async () => {
+test('setSpeedLimits sends only the fields that are actually set', async () => {
   const calls = [];
   const c = client();
   c.call = (method, params) => {
@@ -70,12 +70,12 @@ test('setSpeedLimits sender bare feltene som faktisk er satt', async () => {
   await c.setSpeedLimits({ download: -1, upload: -1 });
   assert.deepStrictEqual(calls[1][1][0], { max_download_speed: -1, max_upload_speed: -1 });
 
-  // Uten verdier skal vi ikke kalle Deluge i det hele tatt.
+  // With no values we should not call Deluge at all.
   await c.setSpeedLimits({});
   assert.strictEqual(calls.length, 2);
 });
 
-test('getRates foretrekker payload-tallene, men faller tilbake', async () => {
+test('getRates prefers the payload figures, but falls back', async () => {
   const c = client();
 
   c.call = async () => ({ payload_download_rate: 1000, payload_upload_rate: 200 });
@@ -88,7 +88,7 @@ test('getRates foretrekker payload-tallene, men faller tilbake', async () => {
   assert.deepStrictEqual(await c.getRates(), { download: 0, upload: 0 });
 });
 
-test('getCounts leser filtertreet', async () => {
+test('getCounts reads the filter tree', async () => {
   const c = client();
   c.call = async () => ({
     state: [['All', 399], ['Downloading', 2], ['Seeding', 300], ['Paused', 7]],
@@ -99,7 +99,7 @@ test('getCounts leser filtertreet', async () => {
   });
 });
 
-test('getCounts faller tilbake til torrentlista, og bare én gang', async () => {
+test('getCounts falls back to the torrent list, and only once', async () => {
   const c = client();
   const methods = [];
 
@@ -114,11 +114,11 @@ test('getCounts faller tilbake til torrentlista, og bare én gang', async () => 
   });
   await c.getCounts();
 
-  // Filtertreet skal bare ha vært forsøkt den første gangen.
+  // The filter tree should only have been tried the first time.
   assert.strictEqual(methods.filter(m => m === 'core.get_filter_tree').length, 1);
 });
 
-test('getFreeSpace gir null når Deluge ikke svarer med et tall', async () => {
+test('getFreeSpace returns null when Deluge does not reply with a number', async () => {
   const c = client();
   c.call = async () => null;
   assert.strictEqual(await c.getFreeSpace(), null);
@@ -127,7 +127,7 @@ test('getFreeSpace gir null når Deluge ikke svarer med et tall', async () => {
   assert.strictEqual(await c.getFreeSpace(), 1234);
 });
 
-test('pauseAll faller tilbake til Deluge 1-kallet', async () => {
+test('pauseAll falls back to the Deluge 1 call', async () => {
   const methods = [];
   const c = client();
   c.call = async method => {
@@ -140,7 +140,7 @@ test('pauseAll faller tilbake til Deluge 1-kallet', async () => {
   assert.deepStrictEqual(methods, ['core.pause_session', 'core.pause_all_torrents']);
 });
 
-test('baseUrl bygges av vert, port og protokoll', () => {
+test('baseUrl is built from host, port and protocol', () => {
   assert.strictEqual(client().baseUrl, 'http://127.0.0.1:8112/json');
   const secure = new DelugeClient({ host: 'nas', port: 8443, password: 'x', ssl: true });
   assert.strictEqual(secure.baseUrl, 'https://nas:8443/json');

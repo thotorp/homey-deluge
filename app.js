@@ -7,7 +7,7 @@ class DelugeApp extends Homey.App {
   async onInit() {
     this._registerConditions();
     this._registerActions();
-    this.log('Deluge-appen er startet');
+    this.log('Deluge app started');
   }
 
   _registerConditions() {
@@ -38,8 +38,8 @@ class DelugeApp extends Homey.App {
     flow.getConditionCard('free_space_below')
       .registerRunListener(async args => {
         const free = args.device.getCapabilityValue('deluge_free_space');
-        // Deluge kan svare uten ledig plass (f.eks. eldre daemon); da vet vi ikke,
-        // og en betingelse vi ikke kan svare på skal være usann.
+        // Deluge can respond without free space (e.g. an older daemon); then we do not know,
+        // and a condition we cannot answer should be false.
         if (typeof free !== 'number') return false;
         return free < args.space;
       });
@@ -62,7 +62,7 @@ class DelugeApp extends Homey.App {
     flow.getActionCard('resume_all')
       .registerRunListener(async args => args.device.resumeAll());
 
-    // Kortene som peker på ett bestemt torrent deler autocomplete-lytter.
+    // The cards that target one specific torrent share the autocomplete listener.
     const perTorrent = [
       ['pause_torrent', (device, args) => device.pauseTorrent(args.torrent.id)],
       ['resume_torrent', (device, args) => device.resumeTorrent(args.torrent.id)],

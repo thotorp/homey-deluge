@@ -31,8 +31,8 @@
 </form>
 
 <script type="text/javascript">
-  // Pakket i en IIFE: paringsvisninger deler JS-skop, så navn på toppnivå
-  // ville kollidert med andre visninger i samme driver.
+  // Wrapped in an IIFE: pairing views share JS scope, so top-level names
+  // would collide with other views in the same driver.
   (function () {
     var form = document.getElementById('deluge-form');
     var hostEl = document.getElementById('deluge-host');
@@ -63,8 +63,8 @@
       setBusy(true);
       Homey.showLoadingOverlay();
 
-      // Både emit og createDevice returnerer Promise i SDK3 — callback-formen
-      // finnes ikke, og var grunnen til at knappen så ut til å henge.
+      // Both emit and createDevice return a Promise in SDK3: the callback form
+      // does not exist, and was why the button appeared to hang.
       Homey.emit('connect', {
         host: hostEl.value,
         port: portEl.value,
@@ -90,8 +90,8 @@
       connect();
     });
 
-    // Enter i et hvilket som helst felt sender skjemaet, men number-feltet
-    // svelger Enter i noen nettlesere, så vi tar det eksplisitt.
+    // Enter in any field submits the form, but the number field swallows Enter
+    // in some browsers, so we handle it explicitly.
     [hostEl, portEl, passwordEl].forEach(function (el) {
       el.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {

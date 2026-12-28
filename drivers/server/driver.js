@@ -6,7 +6,7 @@ const { DelugeClient } = require('../../lib/deluge');
 class DelugeDriver extends Homey.Driver {
 
   async onInit() {
-    this.log('Deluge-driveren er klar');
+    this.log('Deluge driver is ready');
   }
 
   async onPair(session) {
@@ -22,8 +22,8 @@ class DelugeDriver extends Homey.Driver {
 
       try {
         await client.login();
-        // Verifiserer at web-grensesnittet faktisk snakker med en daemon —
-        // uten dette ville paringen lyktes mot en Deluge som ikke kan noe.
+        // Verifies that the web interface is actually talking to a daemon:
+        // without this, pairing would succeed against a Deluge that can do nothing.
         await client.getRates();
       } catch (err) {
         throw new Error(err.token ? this.homey.__(err.token, err.tags) : err.message);

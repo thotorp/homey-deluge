@@ -6,9 +6,9 @@ const { DelugeClient, countStates } = require('../../lib/deluge');
 const BYTES_PER_MB = 1024 * 1024;
 const BYTES_PER_GB = 1024 * 1024 * 1024;
 
-// Etter en mislykket runde hopper vi over de neste rundene, én flere for hver
-// gang, opp til dette taket. Med 15 sekunders intervall gir det ro på nettet
-// når Deluge er nede, uten at det tar lang tid å komme tilbake.
+// After a failed round we skip the following rounds, one more for each failure,
+// up to this cap. With a 15 second interval this keeps the network quiet while
+// Deluge is down, without it taking long to come back.
 const MAX_BACKOFF_ROUNDS = 8;
 
 class DelugeDevice extends Homey.Device {
@@ -16,15 +16,15 @@ class DelugeDevice extends Homey.Device {
   async onInit() {
     await this._migrateCapabilities();
 
-    // Forrige runde med torrents, som id -> { name, size, finished }.
-    // Brukes til å utlede lagt til / fjernet / fullført.
+    // The previous round of torrents, as id -> { name, size, finished }.
+    // Used to derive added / removed / finished.
     this._torrents = null;
     this._firstPoll = true;
     this._polling = false;
     this._failures = 0;
     this._skipRounds = 0;
 
-    // Fram til vi vet bedre henter vi hele torrentlista. Se _refreshCardUsage.
+    // Until we know better we fetch the whole torrent list. See _refreshCardUsage.
     this._needsTorrentDetail = true;
 
     this._triggers = {
@@ -39,10 +39,10 @@ class DelugeDevice extends Homey.Device {
     this.registerCapabilityListener('deluge_pause_all', async () => this.pauseAll());
     this.registerCapabilityListener('deluge_resume_all', async () => this.resumeAll());
 
-    // deluge_paused var en bryter fram til 1.0.2 og er nå en ren tilstand.
-    // Enheter som ble lagt til før det har fortsatt den settbare utgaven
-    // liggende, så lytteren blir stående for å unngå «Missing Capability
-    // Listener» hvis noen trykker på den gamle bryteren.
+    // deluge_paused was a toggle up to 1.0.2 and is now a pure state.
+    // Devices added before that still have the settable version lying around,
+    // so the listener stays in place to avoid "Missing Capability Listener"
+    // if someone presses the old toggle.
     this.registerCapabilityListener('deluge_paused', async value => {
       if (value) await this.pauseAll();
       else await this.resumeAll();
@@ -55,8 +55,8 @@ class DelugeDevice extends Homey.Device {
 
   async onSettings({ newSettings, changedKeys }) {
     if (changedKeys.some(key => ['host', 'port', 'password', 'ssl'].includes(key))) {
-      // Test de nye verdiene før de får lov til å bli lagret. Kaster vi her,
-      // avviser Homey endringen og viser feilen til brukeren.
+      // Test the new values before they are allowed to be saved. If we throw here,
+      // Homey rejects the change and shows the error to the user.
       const probe = new DelugeClient({
         host: newSettings.host,
         port: newSettings.port,
@@ -71,8 +71,8 @@ class DelugeDevice extends Homey.Device {
       }
     }
 
-    // onSettings kjører før verdiene er lagret, så vi bygger klienten på nytt
-    // like etterpå — da leser getSettings() de nye verdiene.
+    // onSettings runs before the values are saved, so we rebuild the client
+    // shortly afterwards: getSettings() then reads the new values.
     this.homey.setTimeout(() => {
       this._buildClient();
       this._startPolling();
@@ -84,8 +84,8 @@ class DelugeDevice extends Homey.Device {
   }
 
   /**
-   * Nye kapabiliteter i manifestet blir ikke lagt til på enheter som allerede
-   * er paret — de må legges til eksplisitt. Kjøres før lytterne registreres.
+   * New capabilities in the manifest are not added to devices that are already
+   * paired: they have to be added explicitly. Runs before the listeners are registered.
    */
   async _migrateCapabilities() {
     for (const capability of ['deluge_pause_all', 'deluge_resume_all']) {
@@ -94,14 +94,14 @@ class DelugeDevice extends Homey.Device {
     }
   }
 
-  // ------------------------------------------------------------ Tilkobling
+  // ------------------------------------------------------------ Connection
 
   _buildClient() {
     const { host, port, password, ssl } = this.getSettings();
     this.client = new DelugeClient({ host, port, password, ssl });
   }
 
-  /** Oversetter en DelugeError til brukerens språk. */
+  /** Translates a DelugeError into the user's language. */
   _translate(err) {
     if (err && err.token) return this.homey.__(err.token, err.tags);
     return (err && err.message) || String(err);
@@ -123,14 +123,13 @@ class DelugeDevice extends Homey.Device {
     }
   }
 
-  // --------------------------------------------------------- Kortbruk
+  // --------------------------------------------------------- Card usage
 
   /**
-   * Å hente status for hver enkelt torrent er det klart dyreste kallet — med
-   * noen hundre torrents blir det titalls kilobyte JSON hver runde. Det
-   * trengs bare for triggerne som handler om enkelttorrents, så vi spør
-   * Homey om noen flows i det hele tatt bruker dem, og hopper over kallet
-   * hvis ingen gjør det.
+   * Fetching the status of every single torrent is by far the most expensive call:
+   * with a few hundred torrents it is tens of kilobytes of JSON each round. It is
+   * only needed for the triggers that deal with individual torrents, so we ask
+   * Homey whether any flows use them at all, and skip the call if none do.
    */
   _watchCardUsage() {
     const cards = [this._triggers.added, this._triggers.removed, this._triggers.finished];
@@ -146,13 +145,13 @@ class DelugeDevice extends Homey.Device {
       const inUse = counts.some(values => values.length > 0);
       if (inUse !== this._needsTorrentDetail) {
         this.log(inUse
-          ? 'Flows bruker torrent-triggerne — henter full torrentliste'
-          : 'Ingen flows bruker torrent-triggerne — henter bare tellere');
+          ? 'Flows use the torrent triggers, fetching the full torrent list'
+          : 'No flows use the torrent triggers, fetching counts only');
       }
       this._needsTorrentDetail = inUse;
       if (!inUse) this._torrents = null;
     } catch (err) {
-      // Klarer vi ikke å finne det ut, gjør vi jobben. Feil vei å ta feil på.
+      // If we cannot find out, we do the work. The wrong way to be wrong.
       this._needsTorrentDetail = true;
     }
   }
@@ -160,7 +159,7 @@ class DelugeDevice extends Homey.Device {
   // ------------------------------------------------------------- Polling
 
   async _poll() {
-    // En treg Deluge må ikke få runder til å hope seg opp oppå hverandre.
+    // A slow Deluge must not let rounds pile up on top of each other.
     if (this._polling) return;
     if (this._skipRounds > 0) {
       this._skipRounds--;
@@ -175,7 +174,7 @@ class DelugeDevice extends Homey.Device {
     } catch (err) {
       this._failures++;
       this._skipRounds = Math.min(this._failures, MAX_BACKOFF_ROUNDS);
-      this.error('Klarte ikke å hente status fra Deluge:', err.message);
+      this.error('Could not fetch status from Deluge:', err.message);
       await this.setUnavailable(this._translate(err)).catch(this.error);
     } finally {
       this._polling = false;
@@ -186,8 +185,8 @@ class DelugeDevice extends Homey.Device {
     const rates = await this.client.getRates();
     const freeSpace = await this.client.getFreeSpace().catch(() => null);
 
-    // Trenger vi torrentlista uansett, teller vi tilstandene fra den i stedet
-    // for å be om filtertreet i tillegg.
+    // If we need the torrent list anyway, we count the states from it instead
+    // of also asking for the filter tree.
     let torrents = null;
     let counts;
     if (this._needsTorrentDetail) {
@@ -233,9 +232,9 @@ class DelugeDevice extends Homey.Device {
   }
 
   /**
-   * Sammenligner denne runden med forrige og fyrer av kortene for lagt til,
-   * fjernet og fullført. Første runde bygger bare opp utgangspunktet, ellers
-   * hadde alle eksisterende torrents blitt meldt som nye.
+   * Compares this round with the previous one and fires the cards for added,
+   * removed and finished. The first round only builds the baseline, otherwise
+   * all existing torrents would be reported as new.
    */
   async _triggerTorrentChanges(torrents) {
     const current = new Map();
@@ -255,8 +254,8 @@ class DelugeDevice extends Homey.Device {
       const before = previous.get(id);
       if (!before) {
         await this._triggers.added.trigger(this, { name: torrent.name, size: torrent.size }).catch(this.error);
-        // Et torrent som allerede er ferdig når det dukker opp (f.eks. lagt til
-        // med eksisterende filer) skal ikke også melde «fullført».
+        // A torrent that is already finished when it appears (e.g. added with
+        // existing files) should not also report "finished".
         continue;
       }
       if (!before.finished && torrent.finished) {
@@ -276,9 +275,9 @@ class DelugeDevice extends Homey.Device {
     await this.setCapabilityValue(capability, value).catch(this.error);
   }
 
-  // -------------------------------------------------------- Flow-handlinger
+  // -------------------------------------------------------- Flow actions
 
-  /** Kjører et kall og oversetter feilen før den når brukeren. */
+  /** Runs a call and translates the error before it reaches the user. */
   async _run(work) {
     try {
       return await work();
@@ -289,8 +288,8 @@ class DelugeDevice extends Homey.Device {
 
   async addTorrent(uri, options = {}) {
     await this._run(() => this.client.add(uri, options));
-    // Hent friske verdier med én gang så tellerne og triggerne ikke venter
-    // på neste pollrunde.
+    // Fetch fresh values right away so the counters and triggers do not wait
+    // for the next poll round.
     await this._poll();
   }
 
@@ -326,7 +325,7 @@ class DelugeDevice extends Homey.Device {
   }
 
   /**
-   * Fyller autocomplete-feltene i flow-kortene med torrents fra Deluge.
+   * Fills the autocomplete fields in the flow cards with torrents from Deluge.
    */
   async getTorrentAutocomplete(query) {
     const torrents = await this._run(() =>
@@ -341,7 +340,7 @@ class DelugeDevice extends Homey.Device {
       }))
       .filter(item => item.name.toLowerCase().includes(search))
       .sort((a, b) => a.name.localeCompare(b.name))
-      // Homey viser en håndfull av gangen, og noen hundre treff er bare tregt.
+      // Homey shows a handful at a time, and a few hundred hits is just slow.
       .slice(0, 50);
   }
 

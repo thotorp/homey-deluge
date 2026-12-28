@@ -1,21 +1,21 @@
 'use strict';
 
-// Genererer Homeys seks påkrevde PNG-størrelser fra den samme geometrien som
-// ligger i icon.svg-filene, så butikkbildene og maskeikonene alltid viser
-// nøyaktig samme dråpe.
+// Generates Homey's six required PNG sizes from the same geometry as in the
+// icon.svg files, so that the store images and the mask icons always show
+// exactly the same drop.
 //
 //   App:    250x175, 500x350, 1000x700
 //   Driver:  75x75,  500x500, 1000x1000
 //
-// Ingen avhengigheter: zlib ligger i Node, og vi skriver en enkel 8-bit
-// RGB-PNG uten interlace. Kantene glattes med 4x4 supersampling.
+// No dependencies: zlib ships with Node, and we write a simple 8-bit RGB PNG
+// without interlacing. Edges are smoothed with 4x4 supersampling.
 
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-// --------------------------------------------------------------- Geometri
-// Alt regnes i det samme 256x256-rommet som SVG-ene bruker.
+// --------------------------------------------------------------- Geometry
+// Everything is computed in the same 256x256 space the SVGs use.
 
 const DROP = {
   cx: 128,
@@ -24,13 +24,13 @@ const DROP = {
   apexY: 36,
 };
 
-// Tangeringspunktene der sirkelen møter linjene opp mot spissen. Utledet av
-// at (P - senter) står normalt på (P - spiss), som gir Py = cy - r²/h.
+// The tangent points where the circle meets the lines up to the apex. Derived
+// from (P - centre) being normal to (P - apex), which gives Py = cy - r²/h.
 const H = DROP.cy - DROP.apexY;
 const TANGENT_Y = DROP.cy - (DROP.r * DROP.r) / H;
 const TANGENT_DX = DROP.r * Math.sqrt(1 - (DROP.r * DROP.r) / (H * H));
 
-// Pil som stanses ut av dråpen på driverikonet.
+// Arrow punched out of the drop on the driver icon.
 const ARROW = [
   [116, 96], [140, 96], [140, 148], [162, 148],
   [128, 194], [94, 148], [116, 148],
@@ -41,7 +41,7 @@ function insideDrop(x, y) {
   const dy = y - DROP.cy;
   if (dx * dx + dy * dy <= DROP.r * DROP.r) return true;
 
-  // Trekanten mellom spissen og de to tangeringspunktene.
+  // The triangle between the apex and the two tangent points.
   return insidePolygon(x, y, [
     [DROP.cx, DROP.apexY],
     [DROP.cx - TANGENT_DX, TANGENT_Y],
@@ -61,7 +61,7 @@ function insidePolygon(x, y, points) {
   return inside;
 }
 
-// ------------------------------------------------------------- Tegneflate
+// ------------------------------------------------------------- Canvas
 
 const BACKGROUND_TOP = [0x35, 0x7f, 0xbe];
 const BACKGROUND_BOTTOM = [0x12, 0x3a, 0x59];
@@ -73,8 +73,8 @@ const SAMPLES = 4;
  * @param {number} width
  * @param {number} height
  * @param {object} opts
- * @param {number} opts.fill   Hvor stor del av høyden dråpen skal dekke
- * @param {boolean} opts.arrow Stans ut nedlastingspilen
+ * @param {number} opts.fill   Fraction of the height the drop should cover
+ * @param {boolean} opts.arrow Punch out the download arrow
  */
 function render(width, height, { fill, arrow }) {
   const scale = (height * fill) / 256;
@@ -84,7 +84,7 @@ function render(width, height, { fill, arrow }) {
   const pixels = Buffer.alloc(width * height * 3);
 
   for (let y = 0; y < height; y++) {
-    // Bakgrunnen er en loddrett gradient, så den regnes én gang per rad.
+    // The background is a vertical gradient, so it is computed once per row.
     const t = height === 1 ? 0 : y / (height - 1);
     const bg = [
       Math.round(BACKGROUND_TOP[0] + (BACKGROUND_BOTTOM[0] - BACKGROUND_TOP[0]) * t),
@@ -115,7 +115,7 @@ function render(width, height, { fill, arrow }) {
   return { width, height, pixels };
 }
 
-// ------------------------------------------------------------ PNG-skriving
+// ------------------------------------------------------------ PNG writing
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -146,10 +146,10 @@ function encodePng({ width, height, pixels }) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bitdybde
-  ihdr[9] = 2; // fargetype 2 = RGB
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // colour type 2 = RGB
 
-  // Filtertype 0 (ingen) foran hver rad. Gradienten komprimerer godt uansett.
+  // Filter type 0 (none) before each row. The gradient compresses well anyway.
   const raw = Buffer.alloc(height * (1 + width * 3));
   for (let y = 0; y < height; y++) {
     const from = y * width * 3;
@@ -164,7 +164,7 @@ function encodePng({ width, height, pixels }) {
   ]);
 }
 
-// ----------------------------------------------------------------- Kjøring
+// ----------------------------------------------------------------- Run
 
 const root = path.join(__dirname, '..');
 
