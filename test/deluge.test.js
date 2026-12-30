@@ -91,11 +91,11 @@ test('getRates prefers the payload figures, but falls back', async () => {
 test('getCounts reads the filter tree', async () => {
   const c = client();
   c.call = async () => ({
-    state: [['All', 399], ['Downloading', 2], ['Seeding', 300], ['Paused', 7]],
+    state: [['All', 25], ['Downloading', 2], ['Seeding', 16], ['Paused', 7]],
   });
 
   assert.deepStrictEqual(await c.getCounts(), {
-    total: 399, downloading: 2, seeding: 300, paused: 7,
+    total: 25, downloading: 2, seeding: 16, paused: 7,
   });
 });
 
@@ -142,6 +142,6 @@ test('pauseAll falls back to the Deluge 1 call', async () => {
 
 test('baseUrl is built from host, port and protocol', () => {
   assert.strictEqual(client().baseUrl, 'http://127.0.0.1:8112/json');
-  const secure = new DelugeClient({ host: 'nas', port: 8443, password: 'x', ssl: true });
-  assert.strictEqual(secure.baseUrl, 'https://nas:8443/json');
+  const secure = new DelugeClient({ host: 'deluge.local', port: 8443, password: 'x', ssl: true });
+  assert.strictEqual(secure.baseUrl, 'https://deluge.local:8443/json');
 });

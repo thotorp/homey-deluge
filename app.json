@@ -513,7 +513,7 @@
           {
             "type": "text",
             "name": "folder",
-            "placeholder": { "en": "/mnt/downloads/movies", "no": "/mnt/downloads/filmer" }
+            "placeholder": { "en": "/mnt/downloads/linux", "no": "/mnt/downloads/linux" }
           }
         ]
       },

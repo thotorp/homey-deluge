@@ -91,8 +91,8 @@ many torrents you have, asking for the status of every torrent is many times lar
 The full torrent list is only fetched when at least one Flow uses **a torrent was added**,
 **a torrent was removed** or **a torrent finished downloading**, since those are the only cards
 that need to know about individual torrents. The app watches for Flow changes and adjusts on the
-fly. With several hundred torrents and no such Flows, this is the difference between tens of
-kilobytes per poll and a few hundred bytes.
+fly. The more torrents there are, the bigger the difference: the counts always fit in a few
+hundred bytes.
 
 If Deluge cannot be reached, the device is marked unavailable and the polling backs off, skipping
 one more round for each consecutive failure, up to eight.

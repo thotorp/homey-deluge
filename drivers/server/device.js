@@ -127,7 +127,7 @@ class DelugeDevice extends Homey.Device {
 
   /**
    * Fetching the status of every single torrent is by far the most expensive call:
-   * with a few hundred torrents it is tens of kilobytes of JSON each round. It is
+   * with a long torrent list it is a large JSON response each round. It is
    * only needed for the triggers that deal with individual torrents, so we ask
    * Homey whether any flows use them at all, and skip the call if none do.
    */
@@ -340,7 +340,7 @@ class DelugeDevice extends Homey.Device {
       }))
       .filter(item => item.name.toLowerCase().includes(search))
       .sort((a, b) => a.name.localeCompare(b.name))
-      // Homey shows a handful at a time, and a few hundred hits is just slow.
+      // Homey shows a handful at a time, and a very long list is just slow.
       .slice(0, 50);
   }
 

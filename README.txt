@@ -22,9 +22,9 @@ Conditions: is downloading, is paused, download speed above, upload speed above,
 
 Actions: add a torrent from a magnet link or a .torrent URL, add a torrent straight into a chosen folder, pause all, resume all, pause a single torrent, resume a single torrent, force a recheck, remove a torrent with or without its files, and set the download and upload speed limits.
 
-BUILT FOR BIG LIBRARIES
+LIGHT ON THE NETWORK
 
-Torrent counts are read from Deluge's filter tree, which stays small whether you have ten torrents or a thousand. The full torrent list is only fetched when you actually have a Flow that reacts to individual torrents.
+Torrent counts are read from Deluge's filter tree, which stays small no matter how long the torrent list is. The full torrent list is only fetched when you actually have a Flow that reacts to individual torrents.
 
 SETTINGS
 
